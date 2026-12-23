@@ -65,6 +65,15 @@ public final class Generator implements AutoCloseable {
         tokenizer = new ClipTokenizer(folder, context);
     }
 
+    /** Block names from ttmc.json (index = token, 0 = air), without loading any model. */
+    public static String[] blockNames(Path folder) throws IOException {
+        JsonArray names = JsonParser.parseString(Files.readString(folder.resolve("ttmc.json")))
+                .getAsJsonObject().getAsJsonArray("blocks");
+        String[] out = new String[names.size()];
+        for (int i = 0; i < out.length; i++) out[i] = names.get(i).getAsString();
+        return out;
+    }
+
     /** CLIP hidden states for one prompt, flattened (context * dim), plus its padding mask. */
     private record Text(float[] hidden, boolean[] pad) {}
 

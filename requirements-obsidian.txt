@@ -1,0 +1,22 @@
+# Obsidian server, Python 3.11 + NVIDIA GPU (CUDA 12.4 wheels). Installed by scripts/setup_obsidian.ps1.
+--extra-index-url https://download.pytorch.org/whl/cu124
+torch==2.5.1+cu124
+torchvision==0.20.1+cu124
+xformers==0.0.28.post3
+spconv-cu124==2.3.8
+diffusers==0.31.0
+transformers==4.46.3
+accelerate==1.2.1
+huggingface_hub==0.36.2
+safetensors==0.8.0
+numpy==2.0.2
+scipy==1.17.1
+pillow==13.0.0
+rembg==2.0.69
+onnxruntime==1.32.0
+opencv-python-headless==5.1.0.95
+easydict==1.15
+imageio==2.38.2
+plyfile==1.1.5
+sympy==1.13.1
+utils3d @ git+https://github.com/EasternJournalist/utils3d.git@9a4eb15e4021b67b12c460c7057d642626897ec8

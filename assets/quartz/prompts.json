@@ -1,0 +1,122 @@
+[
+ {
+  "prompt": "a medieval stone castle with towers",
+  "slug": "a_medieval_stone_castle_with_towers",
+  "split": "structure"
+ },
+ {
+  "prompt": "a small cottage with a red roof",
+  "slug": "a_small_cottage_with_a_red_roof",
+  "split": "structure"
+ },
+ {
+  "prompt": "a lighthouse",
+  "slug": "a_lighthouse",
+  "split": "structure"
+ },
+ {
+  "prompt": "a windmill",
+  "slug": "a_windmill",
+  "split": "structure"
+ },
+ {
+  "prompt": "a japanese pagoda",
+  "slug": "a_japanese_pagoda",
+  "split": "structure"
+ },
+ {
+  "prompt": "a wizard tower",
+  "slug": "a_wizard_tower",
+  "split": "structure"
+ },
+ {
+  "prompt": "a red barn",
+  "slug": "a_red_barn",
+  "split": "structure"
+ },
+ {
+  "prompt": "a viking longhouse",
+  "slug": "a_viking_longhouse",
+  "split": "structure"
+ },
+ {
+  "prompt": "a red sports car",
+  "slug": "a_red_sports_car",
+  "split": "object"
+ },
+ {
+  "prompt": "a pirate ship",
+  "slug": "a_pirate_ship",
+  "split": "object"
+ },
+ {
+  "prompt": "a steam locomotive",
+  "slug": "a_steam_locomotive",
+  "split": "object"
+ },
+ {
+  "prompt": "a hot air balloon",
+  "slug": "a_hot_air_balloon",
+  "split": "object"
+ },
+ {
+  "prompt": "a dragon",
+  "slug": "a_dragon",
+  "split": "object"
+ },
+ {
+  "prompt": "an elephant",
+  "slug": "an_elephant",
+  "split": "object"
+ },
+ {
+  "prompt": "a royal throne",
+  "slug": "a_royal_throne",
+  "split": "object"
+ },
+ {
+  "prompt": "a treasure chest",
+  "slug": "a_treasure_chest",
+  "split": "object"
+ },
+ {
+  "prompt": "a giraffe",
+  "slug": "a_giraffe",
+  "split": "held_out"
+ },
+ {
+  "prompt": "an octopus",
+  "slug": "an_octopus",
+  "split": "held_out"
+ },
+ {
+  "prompt": "a yellow submarine",
+  "slug": "a_yellow_submarine",
+  "split": "held_out"
+ },
+ {
+  "prompt": "a helicopter",
+  "slug": "a_helicopter",
+  "split": "held_out"
+ },
+ {
+  "prompt": "a grand piano",
+  "slug": "a_grand_piano",
+  "split": "held_out"
+ },
+ {
+  "prompt": "a ferris wheel",
+  "slug": "a_ferris_wheel",
+  "split": "held_out"
+ },
+ {
+  "prompt": "an igloo",
+  "slug": "an_igloo",
+  "split": "held_out"
+ },
+ {
+  "prompt": "a clock tower",
+  "slug": "a_clock_tower",
+  "split": "held_out"
+ }
+]

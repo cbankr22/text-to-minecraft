@@ -1,0 +1,162 @@
+[
+ {
+  "prompt": "a hovercraft",
+  "slug": "a_hovercraft",
+  "split": "novel"
+ },
+ {
+  "prompt": "a tugboat",
+  "slug": "a_tugboat",
+  "split": "novel"
+ },
+ {
+  "prompt": "a bathtub",
+  "slug": "a_bathtub",
+  "split": "novel"
+ },
+ {
+  "prompt": "a washing machine",
+  "slug": "a_washing_machine",
+  "split": "novel"
+ },
+ {
+  "prompt": "a blimp",
+  "slug": "a_blimp",
+  "split": "novel"
+ },
+ {
+  "prompt": "a wheelbarrow",
+  "slug": "a_wheelbarrow",
+  "split": "novel"
+ },
+ {
+  "prompt": "a water tower",
+  "slug": "a_water_tower",
+  "split": "novel"
+ },
+ {
+  "prompt": "a sailboat",
+  "slug": "a_sailboat",
+  "split": "novel"
+ },
+ {
+  "prompt": "a refrigerator",
+  "slug": "a_refrigerator",
+  "split": "novel"
+ },
+ {
+  "prompt": "a satellite",
+  "slug": "a_satellite",
+  "split": "novel"
+ },
+ {
+  "prompt": "a desk lamp",
+  "slug": "a_desk_lamp",
+  "split": "novel"
+ },
+ {
+  "prompt": "a stone archway",
+  "slug": "a_stone_archway",
+  "split": "novel"
+ },
+ {
+  "prompt": "a drone",
+  "slug": "a_drone",
+  "split": "novel"
+ },
+ {
+  "prompt": "a skull",
+  "slug": "a_skull",
+  "split": "novel"
+ },
+ {
+  "prompt": "an armadillo",
+  "slug": "an_armadillo",
+  "split": "novel"
+ },
+ {
+  "prompt": "a forklift",
+  "slug": "a_forklift",
+  "split": "novel"
+ },
+ {
+  "prompt": "a bookshelf",
+  "slug": "a_bookshelf",
+  "split": "rare"
+ },
+ {
+  "prompt": "a gorilla",
+  "slug": "a_gorilla",
+  "split": "rare"
+ },
+ {
+  "prompt": "a pineapple",
+  "slug": "a_pineapple",
+  "split": "rare"
+ },
+ {
+  "prompt": "a totem pole",
+  "slug": "a_totem_pole",
+  "split": "rare"
+ },
+ {
+  "prompt": "a trumpet",
+  "slug": "a_trumpet",
+  "split": "rare"
+ },
+ {
+  "prompt": "an umbrella",
+  "slug": "an_umbrella",
+  "split": "rare"
+ },
+ {
+  "prompt": "a cathedral",
+  "slug": "a_cathedral",
+  "split": "rare"
+ },
+ {
+  "prompt": "a hippo",
+  "slug": "a_hippo",
+  "split": "rare"
+ },
+ {
+  "prompt": "a jellyfish",
+  "slug": "a_jellyfish",
+  "split": "rare"
+ },
+ {
+  "prompt": "a lobster",
+  "slug": "a_lobster",
+  "split": "rare"
+ },
+ {
+  "prompt": "a fire truck",
+  "slug": "a_fire_truck",
+  "split": "rare"
+ },
+ {
+  "prompt": "a gas station",
+  "slug": "a_gas_station",
+  "split": "rare"
+ },
+ {
+  "prompt": "a cow",
+  "slug": "a_cow",
+  "split": "rare"
+ },
+ {
+  "prompt": "a fire hydrant",
+  "slug": "a_fire_hydrant",
+  "split": "rare"
+ },
+ {
+  "prompt": "a bicycle",
+  "slug": "a_bicycle",
+  "split": "rare"
+ },
+ {
+  "prompt": "a banana",
+  "slug": "a_banana",
+  "split": "rare"
+ }
+]

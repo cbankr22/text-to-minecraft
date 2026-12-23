@@ -10,10 +10,10 @@ import java.util.regex.Pattern;
  * the result is cropped and scaled so it measures the size asked for in the prompt.
  */
 public final class Sizing {
-    public static final int DEFAULT = 32, MAX = 64;
+    public static final int DEFAULT = 32, MAX = 256;
     private static final Map<String, Integer> WORDS = Map.of(
             "tiny", 8, "little", 12, "small", 16, "medium", 24, "big", 32, "large", 32,
-            "huge", 48, "giant", 64, "gigantic", 64, "massive", 64);
+            "huge", 48, "giant", 64, "gigantic", 128, "massive", 128);
     private static final Pattern NUM = Pattern.compile(
             ",?\\s*\\b(\\d{1,3})\\s*(?:blocks?|b)\\b\\s*(tall|high|wide|long|big|across)?",
             Pattern.CASE_INSENSITIVE);
@@ -24,6 +24,10 @@ public final class Sizing {
     public record Parsed(String prompt, Size size) {}
 
     public static Parsed parse(String prompt) {
+        return parse(prompt, DEFAULT, true);
+    }
+
+    public static Parsed parse(String prompt, int defaultSize, boolean matchWords) {
         Matcher m = NUM.matcher(prompt);
         if (m.find()) {
             String word = m.group(2) == null ? "" : m.group(2).toLowerCase(Locale.ROOT);
@@ -36,11 +40,13 @@ public final class Sizing {
             clean = clean.replaceAll("^[ ,]+|[ ,]+$", "");
             return new Parsed(clean, new Size(Math.max(1, Math.min(Integer.parseInt(m.group(1)), MAX)), axis));
         }
-        for (String w : prompt.toLowerCase(Locale.ROOT).split("[^a-z]+")) {
-            Integer s = WORDS.get(w);
-            if (s != null) return new Parsed(prompt, new Size(s, "longest"));
+        if (matchWords) {
+            for (String w : prompt.toLowerCase(Locale.ROOT).split("[^a-z]+")) {
+                Integer s = WORDS.get(w);
+                if (s != null) return new Parsed(prompt, new Size(s, "longest"));
+            }
         }
-        return new Parsed(prompt, new Size(DEFAULT, "longest"));
+        return new Parsed(prompt, new Size(defaultSize, "longest"));
     }
 
     /** A cropped, resized build: tokens in (Y, Z, X) order with the given dimensions. */

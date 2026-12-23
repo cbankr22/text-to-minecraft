@@ -10,9 +10,9 @@ library_name: pytorch
 pipeline_tag: text-to-3d
 ---
 
-# TTMC 1.0: Text To Minecraft
+# Cobble 1.0 (TTMC: Text To Minecraft)
 
-A text-to-voxel model that turns a short prompt into a 32×32×32 build of Minecraft blocks.
+The card for Quartz is [QUARTZ_CARD.md](QUARTZ_CARD.md). A text-to-voxel model that turns a short prompt into a 32×32×32 build of Minecraft blocks.
 It powers the TTMC Minecraft mod (Fabric, Minecraft 26.2), where it runs offline on the
 player's CPU through ONNX Runtime. Code, mod and training pipeline: see the GitHub repository
 `text-to-minecraft`.
@@ -21,14 +21,14 @@ player's CPU through ONNX Runtime. Code, mod and training pipeline: see the GitH
 
 | File | What |
 |---|---|
-| `onnx/clip_text.onnx` | CLIP ViT-B/32 text encoder (OpenAI, MIT), exported |
-| `onnx/flow.onnx` | the flow transformer (211M parameters, fp32) |
-| `onnx/decoder.onnx` | the tokenizer's decoder: latent → block ids |
-| `onnx/ttmc.json` | settings and the block list (index = block id, 0 = air) |
-| `onnx/vocab.json`, `onnx/merges.txt` | CLIP tokenizer files |
-| `pytorch/flow_best.pt` | flow transformer, EMA weights (`ttmc/flow.py FlowT2V`) |
-| `pytorch/tokenizer.pt` | 3D FSQ tokenizer (`ttmc/vqvae.py VoxelVQVAE`) |
-| `attribution.csv` | all 527,084 training models with authors and licenses |
+| `clip_text.onnx` | CLIP ViT-B/32 text encoder (OpenAI, MIT), exported |
+| `flow.onnx` | the flow transformer (211M parameters, fp32) |
+| `decoder.onnx` | the tokenizer's decoder: latent → block ids |
+| `ttmc.json` | settings and the block list (index = block id, 0 = air) |
+| `vocab.json`, `merges.txt` | CLIP tokenizer files |
+
+These are in `ttmc-model-1.0.zip`. `ttmc-attribution-1.1.zip` lists all 527,084 training models with authors and
+licenses.
 
 ## Model
 

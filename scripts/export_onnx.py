@@ -102,6 +102,8 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--ckpt", default=str(ROOT / "data" / "runs" / "t2v" / "best.pt"))
     ap.add_argument("--out", default=str(ROOT / "data" / "onnx"))
+    ap.add_argument("--tokenizer", default="", help="decode with this tokenizer instead of the checkpoint's "
+                    "own (a bigger decoder for the same latent, scripts/train_decoder.py)")
     args = ap.parse_args()
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -115,7 +117,7 @@ def main() -> None:
     ck = torch.load(args.ckpt, map_location="cpu")
     cfg = ck["config"]
     flow = cfg.get("kind") == "flow"
-    tok = load_tokenizer(cfg["tokenizer"], device="cpu").eval()
+    tok = load_tokenizer(args.tokenizer or cfg["tokenizer"], device="cpu").eval()
     if flow:
         net = FlowT2V(latent_dim=cfg["latent_dim"], d=cfg["d"], layers=cfg["layers"], heads=cfg["heads"]).eval()
         net.load_state_dict(ck["ema"])

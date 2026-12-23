@@ -67,9 +67,9 @@ def _load_nbt(path: Path) -> nbtlib.Compound:
 
 
 def block_state_string(entry) -> str:
-    """Palette compound {Name, Properties} -> 'name[k=v,...]'."""
-    name = str(entry["Name"])
-    props = entry.get("Properties")
+    """Palette compound {Name, Properties} (26.x: {id, properties}) -> 'name[k=v,...]'."""
+    name = str(entry["Name"] if "Name" in entry else entry["id"])
+    props = entry.get("Properties") or entry.get("properties")
     if props:
         inner = ",".join(f"{k}={props[k]}" for k in sorted(props))
         return f"{name}[{inner}]"
@@ -215,6 +215,30 @@ def read_mcedit(path: Path) -> Build:
 # --------------------------------------------------------------------------- #
 # Worlds: level.dat + Anvil region files
 # --------------------------------------------------------------------------- #
+
+NOT_PLACED = {"minecraft:structure_void", "minecraft:jigsaw", "minecraft:structure_block"}
+
+
+def read_structure_template(raw: bytes) -> Build:
+    """A structure template (.nbt as saved by structure blocks and shipped in jars/datapacks):
+    size [x, y, z], palette (or palettes: variants, the first is used) and blocks [{pos, state}].
+    Positions not listed and structure voids / jigsaw / structure blocks become air."""
+    if raw[:2] == b"\x1f\x8b":
+        raw = gzip.decompress(raw)
+    root = nbtlib.File.parse(io.BytesIO(raw))
+    sx, sy, sz = (int(v) for v in root["size"])
+    pal = root["palette"] if "palette" in root else root["palettes"][0]
+    names = [AIR] + [AIR if block_state_string(p).split("[")[0] in NOT_PLACED else block_state_string(p) for p in pal]
+    grid = np.zeros((sy, sz, sx), dtype=np.uint16)
+    blocks = root["blocks"]
+    if len(blocks):
+        pos = np.array([[int(c) for c in b["pos"]] for b in blocks], dtype=np.int64)
+        state = np.array([int(b["state"]) for b in blocks], dtype=np.int64) + 1
+        ok = (pos >= 0).all(1) & (pos[:, 0] < sx) & (pos[:, 1] < sy) & (pos[:, 2] < sz)
+        grid[pos[ok, 1], pos[ok, 2], pos[ok, 0]] = state[ok]
+    blocks_, palette = _remap_air_first(grid, names)
+    return Build(blocks_, palette, {"format": "structure", "size_xyz": [sx, sy, sz]})
+
 
 def read_level_dat(path: Path) -> dict:
     data = _load_nbt(path)["Data"]

@@ -193,6 +193,7 @@ def scan_world(world: World, regions: list[tuple[int, int]], colors: bool = Fals
     if colors:
         maps["topany"] = np.full(shape, -1, dtype=np.int16)
         maps["rgb"] = np.zeros(shape + (3,), dtype=np.uint8)
+        maps["leaftop"] = np.zeros(shape, dtype=bool)
     present = np.zeros((shape[0] // 16, shape[1] // 16), dtype=bool)
     structures = []         # (name, [x0, y0, z0, x1, y1, z1]) of every worldgen structure piece
     ys = np.arange(HEIGHT)[:, None, None]
@@ -228,6 +229,8 @@ def scan_world(world: World, regions: list[tuple[int, int]], colors: bool = Fals
             lut = palette_colors(palette)
             maps["topany"][z:z + 16, x:x + 16] = np.where(solid.any(0), tany, -1)
             maps["rgb"][z:z + 16, x:x + 16] = lut[grid[tany, zz, xx]]
+            leafy = np.array(["leaves" in q for q in palette])
+            maps["leaftop"][z:z + 16, x:x + 16] = leafy[grid[tany, zz, xx]]
         for sname, start in ch.get("structures", {}).get("starts", {}).items():
             if str(start.get("id", "INVALID")) != "INVALID":
                 for piece in start.get("Children", []):

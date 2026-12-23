@@ -13,6 +13,7 @@ data/
 
 # tools and environments
 .venv/
+.venv_*/
 tools/
 __pycache__/
 *.pyc
@@ -31,4 +32,8 @@ MESSAGE_TO_OPUS.md
 MORNING.md
 CLOUD_PLAN.md
 MODEL_AUDIT_*.md
+*_HANDOFF.md
+MORNING_*.md
+docs/PLAN_*.md
+voxel_medieval_houses/
 /*.png

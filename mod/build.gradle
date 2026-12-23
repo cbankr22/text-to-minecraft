@@ -6,13 +6,33 @@ repositories {
 	mavenCentral()
 }
 
+def localTorchLib = file("../.venv/Lib/site-packages/torch/lib")
+
 dependencies {
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"
 	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
 	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 
-	// Runs the exported ONNX models on the CPU; bundled inside the mod jar (jar-in-jar).
-	include(implementation("com.microsoft.onnxruntime:onnxruntime:${project.onnxruntime_version}"))
+	// Runs the exported ONNX models; bundled inside the mod jar (jar-in-jar).
+	// Released jar: CPU runtime (about 57 MB, Windows / Linux / macOS).
+	// `gradlew build -Pgpu`: CUDA runtime (about 680 MB, Windows / Linux; players also need CUDA 12 + cuDNN 9 on PATH).
+	// Dev runs use the CUDA runtime when a local PyTorch supplies its DLLs. Without them it falls back to the CPU.
+	def cpuRuntime = "com.microsoft.onnxruntime:onnxruntime:${project.onnxruntime_version}"
+	def gpuRuntime = "com.microsoft.onnxruntime:onnxruntime_gpu:${project.onnxruntime_version}"
+	implementation(project.hasProperty("gpu") || localTorchLib.exists() ? gpuRuntime : cpuRuntime)
+	include(project.hasProperty("gpu") ? gpuRuntime : cpuRuntime)
+}
+
+// Put the CUDA 12 + cuDNN 9 DLLs of a local PyTorch on PATH for runClient / Cli
+if (localTorchLib.exists()) {
+	tasks.withType(JavaExec).configureEach {
+		def curPath = System.getenv("PATH") ?: ""
+		environment("PATH", localTorchLib.absolutePath + File.pathSeparator + curPath)
+	}
+}
+
+tasks.matching { it.name == 'runServer' }.configureEach {
+	jvmArgs "-Xmx4G"
 }
 
 processResources {

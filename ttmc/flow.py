@@ -141,20 +141,21 @@ def latent_to_codes(z: torch.Tensor, fsq) -> torch.Tensor:
 @torch.no_grad()
 def sample(model: FlowT2V, text, prompts: list[str], steps: int = 40, cfg: float = 5.0,
            seed: int | None = None, shift: float = 1.0, init: torch.Tensor | None = None,
-           strength: float = 1.0) -> torch.Tensor:
+           strength: float = 1.0, negative: str = "") -> torch.Tensor:
     """Euler integration from noise (t=1) to data (t=0). Returns (B, seq, latent_dim).
     shift > 1 spends more of the steps at high noise, where the overall shape is decided
     (the timestep shift of Stable Diffusion 3); 1 = evenly spaced.
     init (B, seq, latent_dim) + strength < 1: start from an existing build's latent pushed to
     noise level `strength` instead of pure noise (SDEdit): low strength keeps its shape and
-    colours, high strength keeps only the rough layout."""
+    colours, high strength keeps only the rough layout.
+    negative: what guidance steers away from instead of the empty prompt (a "negative prompt")."""
     dev = next(model.parameters()).device
     g = torch.Generator(device=dev)
     if seed is not None:
         g.manual_seed(seed)
     B = len(prompts)
     h, pad = text(prompts)
-    h0, pad0 = text([""] * B)
+    h0, pad0 = text([negative] * B)
     hh, pp = torch.cat([h, h0]), torch.cat([pad, pad0])
     z = torch.randn(B, model.seq, model.latent_dim, device=dev, generator=g)
     ts = torch.linspace(1, 0, steps + 1, device=dev)

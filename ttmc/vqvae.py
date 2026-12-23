@@ -58,13 +58,28 @@ class ResBlock(nn.Module):
         return x + self.net(x)
 
 
+def build_decoder(dim: int, vocab: int, channels: tuple[int, ...], blocks: tuple[int, ...]) -> nn.Sequential:
+    """Latent -> block logits with residual blocks at every resolution, coarse to fine:
+    channels[i] channels and blocks[i] ResBlocks at stage i, one 2x upsampling between stages."""
+    dec = [nn.Conv3d(dim, channels[0], 3, padding=1)] + [ResBlock(channels[0]) for _ in range(blocks[0])]
+    for i in range(1, len(channels)):
+        dec += [nn.ConvTranspose3d(channels[i - 1], channels[i], 4, stride=2, padding=1)]
+        dec += [ResBlock(channels[i]) for _ in range(blocks[i])]
+    dec += [nn.GroupNorm(8, channels[-1]), nn.SiLU(), nn.Conv3d(channels[-1], vocab, 3, padding=1)]
+    return nn.Sequential(*dec)
+
+
 class VoxelVQVAE(nn.Module):
     def __init__(self, vocab: int, embed: int = 32, channels: tuple[int, ...] = (32, 128, 256),
-                 levels: tuple[int, ...] = (8, 5, 5, 5)):
+                 levels: tuple[int, ...] = (8, 5, 5, 5), dec_channels: tuple[int, ...] | None = None,
+                 dec_blocks: tuple[int, ...] | None = None):
         """len(channels)-1 stride-2 stages: (32,128,256) downsamples 4x -> 16^3 codes.
 
         The full-resolution (64^3) stage is a single conv on each side; residual
         blocks only run at 32^3 and below, which keeps memory within 8 GB GPUs.
+        dec_channels / dec_blocks (coarse to fine, e.g. (384,192,96) / (3,2,1)) replace the
+        decoder with build_decoder(); the encoder and latent stay the same, so a bigger decoder
+        can be trained for a tokenizer whose codes are already in use.
         """
         super().__init__()
         self.vocab = vocab
@@ -87,6 +102,8 @@ class VoxelVQVAE(nn.Module):
                 dec += [ResBlock(cout)]
         dec += [nn.GroupNorm(8, channels[0]), nn.SiLU(), nn.Conv3d(channels[0], vocab, 3, padding=1)]
         self.decoder = nn.Sequential(*dec)
+        if dec_channels:
+            self.decoder = build_decoder(self.fsq.dim, vocab, tuple(dec_channels), tuple(dec_blocks))
 
     def encode(self, blocks: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
         """blocks: (B, D, H, W) long -> (quantized latents, code indices)."""
@@ -124,7 +141,8 @@ def load_tokenizer(path, device: str = "cuda") -> "VoxelVQVAE":
     ck = torch.load(project_path(path), map_location=device)
     cfg = ck["config"]
     model = VoxelVQVAE(cfg["vocab"], channels=tuple(cfg.get("channels", (32, 128, 256))),
-                       levels=tuple(cfg.get("levels", (8, 5, 5, 5))))
+                       levels=tuple(cfg.get("levels", (8, 5, 5, 5))),
+                       dec_channels=cfg.get("dec_channels"), dec_blocks=cfg.get("dec_blocks"))
     model.load_state_dict(ck["model"])
     model.res = cfg.get("res", 64)
     return model.to(device).eval()
