@@ -3,7 +3,7 @@
 Two new models, next to the original one, now called Cobble.
 
 - **Quartz 2.0** (`/ttmc quartz <prompt>`): builds at 64×64×64, twice Cobble's resolution, inside the mod.
-- **Obsidian 1.0** (`/ttmc obsidian <prompt>`): the most detailed builds, with stairs, slabs and lights. Needs an NVIDIA
+- **Obsidian 1.0** (`/ttmc obsidian <prompt>`): the most detailed builds, shaped with stairs, slabs and corner pieces, plus lights. Needs an NVIDIA
   GPU and a one-time setup, described in the README.
 - Builds can now be up to 256 blocks. Before, the limit was 64.
 - `/ttmc load <name>` places a saved build.

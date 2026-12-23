@@ -180,7 +180,7 @@ public final class WinterWorldBuilder {
                 } else {
                     BlockState st = parseState(level, spec);
                     states[i] = (mcRot == Rotation.NONE) ? st : st.rotate(mcRot);
-                    autoConnect[i] = spec.contains("_stairs") || spec.contains("_fence")
+                    autoConnect[i] = (spec.contains("_stairs") && !spec.contains("shape=")) || spec.contains("_fence")
                             || spec.contains("_wall") || spec.contains("_pane");
                 }
             }

@@ -1,10 +1,8 @@
 # Model comparison
 
 All 24 test prompts, each built once by every model with the same seed. Nothing was picked or retried.
-Blocks are drawn in their average color, without textures. In the game, Obsidian also places stairs, slabs
-and lights, which these pictures leave out.
-
-Obsidian's pictures use the current block converter.
+Blocks are drawn in their average color, without textures. Obsidian's stairs and slabs are drawn in their real shape.
+Its light blocks look like normal blocks here.
 
 ![Prompts 1 to 8](images/models_1.png)
 ![Prompts 9 to 16](images/models_2.png)
@@ -21,7 +19,7 @@ prompt first" is how often it picked the correct prompt out of all 24.
 | Right prompt first | 71% | 75% | 96% |
 
 This is a small test: 24 prompts, one try each, so small gaps mean little. For example, 71% and 75% differ by a
-single prompt. Obsidian was scored with an earlier version of its block converter. The exact test prompts were left
+single prompt. Obsidian was scored with an older block converter, not the one in the pictures. The exact test prompts were left
 out of Quartz's training, but similar subjects were not.
 
 To redraw the pictures: `python scripts/make_comparison_images.py` (needs the saved test builds).

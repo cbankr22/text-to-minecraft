@@ -34,7 +34,7 @@ TTMC is a Minecraft mod that turns text into builds with AI models running on yo
 | **Detail** | 32×32×32 | 64×64×64 | up to 128 blocks, 64 by default |
 | **Blocks** | full blocks | full blocks | full blocks, stairs, slabs and lights |
 | **Runs on** | CPU | CPU, or GPU with a custom build | NVIDIA GPU, through a local Python server |
-| **Time per build** | about 20 s on a 6-core CPU | about 1 s on a GPU; slower than Cobble on a CPU | about 70 s on an RTX 3070 |
+| **Time per build** | about 20 s on a 6-core CPU | about 1 s on a GPU; slower than Cobble on a CPU | over a minute on an RTX 3070 |
 | **Download** | 1.0 GB | Cobble + 1.0 GB | several GB of packages and models |
 | **What it is** | our own model, trained from scratch | Cobble fine-tuned, plus our own 42M upscaler | SDXL-Lightning and TRELLIS, plus our block converter |
 | **Prompt match** ([how](docs/COMPARISON.md#scores)) | 0.065 | 0.084 | 0.097 |
@@ -143,7 +143,9 @@ or automatic ratings. Details are in the [Quartz model card](docs/QUARTZ_CARD.md
 
 Obsidian draws your prompt as a picture with SDXL-Lightning, turns the picture into a 3D model with
 TRELLIS, and converts that into blocks. The first two models are other people's work. The converter
-in `scripts/obsidian_voxel.py` is ours: it matches colors to blocks and adds stairs, slabs and lights.
+in `scripts/obsidian_voxel.py` is ours. It rebuilds the model as a solid,
+fits each spot with the piece that matches its shape best (a full block, slab, stair or corner stair),
+then picks blocks by color and adds lights.
 
 ## Training Cobble
 

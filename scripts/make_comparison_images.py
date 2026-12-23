@@ -2,12 +2,13 @@
 
     .venv/Scripts/python scripts/make_comparison_images.py [convert] [hero] [full]
 
-convert  saved TRELLIS outputs -> Obsidian blocks with the current converter (CPU, a few seconds per model)
+convert  saved TRELLIS outputs -> Obsidian blocks with the current converter (CPU; finished models are skipped, --redo repeats them)
 hero     models.png: six prompts, one column per model
 full     models_1.png .. models_3.png: all 24 evaluation prompts, eight per image
 
 Every build is seed 0, one try per prompt. Cobble and Quartz grids come from the evaluation dumps written by
 scripts/quartz_eval.py and scripts/eval_quartz_refine.py. Blocks are drawn in their average colour, without textures.
+Obsidian's stairs and slabs are drawn in their real shape; its light blocks are not marked.
 """
 from __future__ import annotations
 
@@ -29,7 +30,7 @@ OUT = ROOT / "docs" / "images"
 HERO = ["a_medieval_stone_castle_with_towers", "a_small_cottage_with_a_red_roof", "a_pirate_ship",
         "a_steam_locomotive", "a_dragon", "a_giraffe"]
 MODELS = [("cobble", "Cobble 1.0", "32 blocks"), ("qf_s2_b_qf_s1_b_s1", "Quartz 2.0", "64 blocks"),
-          ("obsidian_v2", "Obsidian 1.0", "64 blocks")]
+          ("obsidian_v3", "Obsidian 1.0", "64 blocks")]
 BG, FG, DIM = (22, 24, 29), (235, 235, 235), (150, 155, 165)
 
 
@@ -44,25 +45,34 @@ def prompts() -> list[dict]:
     return json.loads((ROOT / "assets/quartz/prompts.json").read_text(encoding="utf-8"))
 
 
-def convert(data: Path) -> None:
-    from obsidian_voxel import gaussians_to_cube
+def convert(data: Path, redo: bool) -> None:
+    from obsidian_voxel import gaussians_to_blocks
     names, vrgb = block_vocab()
-    out = data / "quartz2/eval/obsidian_v2"
+    out = data / "quartz2/eval/obsidian_v3"
     out.mkdir(parents=True, exist_ok=True)
     for r in prompts():
+        if (out / f"{r['slug']}__s0.npz").exists() and not redo:
+            continue
         src = next(d for d in (data / "teacher/run1", data / "teacher/eval_heldout")
                    if (d / "raw" / f"{r['slug']}__0.npz").exists())
         g = np.load(src / "raw" / f"{r['slug']}__0.npz")
         px = np.asarray(Image.open(src / "prep" / f"{r['slug']}__0.png").convert("RGB"), dtype=np.float64).reshape(-1, 3)
-        cube = gaussians_to_cube(g["xyz"].astype(np.float64), g["rgb"].astype(np.float64),
-                                 g["opacity"].astype(np.float64), names, vrgb, size=64, ref=px[px.sum(1) > 40])
-        np.savez_compressed(out / f"{r['slug']}__s0.npz", blocks=cube, prompt=r["prompt"])
-        print(f"{r['slug']}: {int((cube > 0).sum())} blocks", flush=True)
+        res = gaussians_to_blocks(g["xyz"].astype(np.float64), g["rgb"].astype(np.float64),
+                                  g["opacity"].astype(np.float64), names, vrgb, size=64, ref=px[px.sum(1) > 40],
+                                  shaped=True)
+        np.savez_compressed(out / f"{r['slug']}__s0.npz", blocks=res["grid"], piece=res["piece"], prompt=r["prompt"])
+        print(f"{r['slug']}: {int((res['grid'] > 0).sum())} blocks", flush=True)
 
 
 def tile(path: Path, size: int) -> Image.Image:
     _, vrgb = block_vocab()
-    b = np.load(path)["blocks"]
+    f = np.load(path)
+    b = f["blocks"]
+    if "piece" in f:  # stairs and slabs: draw at two cells per block
+        from obsidian_voxel import _corner_grid
+        occ = _corner_grid(f["piece"])
+        col = vrgb[b].astype(np.uint8).repeat(2, 0).repeat(2, 1).repeat(2, 2)
+        return render_iso(col, occ, size * 3, bg=BG).resize((size, size), Image.Resampling.LANCZOS)
     ys, zs, xs = np.nonzero(b)
     b = b[ys.min():ys.max() + 1, zs.min():zs.max() + 1, xs.min():xs.max() + 1]
     return render_iso(vrgb[b].astype(np.uint8), b > 0, size * 3, bg=BG).resize((size, size), Image.Resampling.LANCZOS)
@@ -92,12 +102,13 @@ def sheet(data: Path, rows: list[dict], size: int, name: str) -> None:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("steps", nargs="*", default=["convert", "hero", "full"])
+    ap.add_argument("--redo", action="store_true")
     ap.add_argument("--data", type=Path, default=ROOT / "data")
     args = ap.parse_args()
     OUT.mkdir(parents=True, exist_ok=True)
     rows = prompts()
     if "convert" in args.steps:
-        convert(args.data)
+        convert(args.data, args.redo)
     if "hero" in args.steps:
         sheet(args.data, [next(r for r in rows if r["slug"] == s) for s in HERO], 300, "models.png")
     if "full" in args.steps:

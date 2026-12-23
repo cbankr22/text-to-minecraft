@@ -391,7 +391,8 @@ public class TtmcMod implements ModInitializer {
                 String spec = in.readUTF();
                 states[i] = i == 0 ? Blocks.AIR.defaultBlockState() : parseState(level, spec);
                 autoConnect[i] = spec.contains("_fence") || spec.contains("_wall") || spec.contains("_pane")
-                        || spec.contains("iron_bars") || spec.contains("_stairs");
+                        || spec.contains("iron_bars")
+                        || (spec.contains("_stairs") && !spec.contains("shape="));  // an explicit corner shape is kept
             }
             grid = new int[sy * sz * sx];
             for (int i = 0; i < grid.length; i++) {
@@ -415,15 +416,15 @@ public class TtmcMod implements ModInitializer {
                     if (tok <= 0 || tok >= states.length) continue;
                     BlockPos pos = new BlockPos(x0 + x, y0 + y, z0 + z);
                     placed.add(new Placed(pos, level.getBlockState(pos)));
-                    level.setBlock(pos, states[tok], Block.UPDATE_CLIENTS);
+                    level.setBlock(pos, states[tok], Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
                     if (autoConnect[tok]) connectPositions.add(pos);
                 }
             }
         }
-        // Pass 2: connect fences, walls, glass panes, iron bars & stair corners to placed neighbors
+        // Pass 2: connect fences, walls, glass panes, iron bars & plain stairs to placed neighbors
         for (BlockPos pos : connectPositions) {
             BlockState updated = Block.updateFromNeighbourShapes(level.getBlockState(pos), level, pos);
-            level.setBlock(pos, updated, Block.UPDATE_CLIENTS);
+            level.setBlock(pos, updated, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
         }
         Deque<List<Placed>> history = UNDO.computeIfAbsent(id, k -> new ArrayDeque<>());
         history.push(placed);
