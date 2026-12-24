@@ -135,7 +135,7 @@ public class TtmcMod implements ModInitializer {
             long t = System.currentTimeMillis();
             int threads = Math.max(1, Runtime.getRuntime().availableProcessors() / 2);
             generator = new Generator(dir, threads);
-            LOG.info("TTMC Cobble models loaded in {} ms ({} threads)", System.currentTimeMillis() - t, threads);
+            LOG.info("CraftGVT Cobble models loaded in {} ms ({} threads)", System.currentTimeMillis() - t, threads);
         }
         return generator;
     }
@@ -149,7 +149,7 @@ public class TtmcMod implements ModInitializer {
             long t = System.currentTimeMillis();
             int threads = Math.max(1, Runtime.getRuntime().availableProcessors() / 2);
             quartzGenerator = new QuartzGenerator(dir, threads);
-            LOG.info("TTMC Quartz 1.0 models loaded in {} ms (provider={}, cpuThreads={})",
+            LOG.info("CraftGVT Quartz 1.0 models loaded in {} ms (provider={}, cpuThreads={})",
                     System.currentTimeMillis() - t, quartzGenerator.provider, threads);
         }
         return quartzGenerator;
@@ -179,8 +179,8 @@ public class TtmcMod implements ModInitializer {
                             "Placed %d blocks (%dx%dx%d) in %.1f s [Cobble]. /ttmc undo removes it.", n, b.sx(), b.sy(), b.sz(), secs)), false);
                 });
             } catch (Throwable e) {
-                LOG.error("TTMC Cobble build failed", e);
-                server.execute(() -> source.sendFailure(Component.literal("TTMC: " + e.getMessage())));
+                LOG.error("CraftGVT Cobble build failed", e);
+                server.execute(() -> source.sendFailure(Component.literal("CraftGVT: " + e.getMessage())));
             }
         });
         return 1;
@@ -219,8 +219,8 @@ public class TtmcMod implements ModInitializer {
                             n, b.sx(), b.sy(), b.sz(), secs, q.provider)), false);
                 });
             } catch (Throwable e) {
-                LOG.error("TTMC Quartz 1.0 build failed", e);
-                server.execute(() -> source.sendFailure(Component.literal("TTMC Quartz: " + e.getMessage())));
+                LOG.error("CraftGVT Quartz 1.0 build failed", e);
+                server.execute(() -> source.sendFailure(Component.literal("CraftGVT Quartz: " + e.getMessage())));
             }
         });
         return 1;
@@ -246,7 +246,7 @@ public class TtmcMod implements ModInitializer {
                 server.execute(() -> source.sendSuccess(() -> Component.literal(
                         "Obsidian is ready. Try /ttmc obsidian a castle"), false));
             } catch (Throwable e) {
-                LOG.error("TTMC Obsidian setup failed", e);
+                LOG.error("CraftGVT Obsidian setup failed", e);
                 server.execute(() -> source.sendFailure(Component.literal("Obsidian setup stopped: " + e.getMessage()
                         + " Run /ttmc setup obsidian to continue where it left off.")));
             } finally {
@@ -323,8 +323,8 @@ public class TtmcMod implements ModInitializer {
                                     "Placed %d blocks (%dx%dx%d | %s stairs, %s slabs, %s lights, %s mats) in %.1f s [Obsidian HD]. /ttmc undo removes it.",
                                     n, dims[2], dims[0], dims[1], stairs, slabs, lights, mats, secs)), false);
                         } catch (Throwable e) {
-                            LOG.error("TTMC Obsidian HD QBIN placement failed", e);
-                            source.sendFailure(Component.literal("TTMC Obsidian HD: " + e.getMessage()));
+                            LOG.error("CraftGVT Obsidian HD QBIN placement failed", e);
+                            source.sendFailure(Component.literal("CraftGVT Obsidian HD: " + e.getMessage()));
                         }
                     });
                 } else {
@@ -343,10 +343,10 @@ public class TtmcMod implements ModInitializer {
                     });
                 }
             } catch (Throwable e) {
-                LOG.error("TTMC Obsidian build failed", e);
+                LOG.error("CraftGVT Obsidian build failed", e);
                 String msg = externalUrl != null && (e instanceof ConnectException || e.getCause() instanceof ConnectException)
                         ? "No Obsidian server is running at " + externalUrl + "."
-                        : "TTMC Obsidian: " + e.getMessage();
+                        : "CraftGVT Obsidian: " + e.getMessage();
                 server.execute(() -> source.sendFailure(Component.literal(msg)));
             }
         });
@@ -394,8 +394,8 @@ public class TtmcMod implements ModInitializer {
                     "Placed %s: %d blocks (%dx%dx%d). /ttmc undo removes it.", id, n, b.sx(), b.sy(), b.sz())), false);
             return 1;
         } catch (Exception e) {
-            LOG.error("TTMC load failed", e);
-            source.sendFailure(Component.literal("TTMC: " + e.getMessage()));
+            LOG.error("CraftGVT load failed", e);
+            source.sendFailure(Component.literal("CraftGVT: " + e.getMessage()));
             return 0;
         }
     }

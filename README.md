@@ -1,8 +1,8 @@
 <div align="center">
 
-# TTMC: Text To Minecraft
+# CraftGVT
 
-**Type a prompt. Get a build. Free, offline, on your own PC.**
+**Text to Minecraft builds. Type a prompt, get a build. Free, offline, on your own PC.**
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 ![Minecraft 26.2](https://img.shields.io/badge/Minecraft-26.2-62B47A)
@@ -18,7 +18,7 @@
 
 </div>
 
-TTMC is a Minecraft mod that turns text into builds with AI models running on your own PC. Type
+CraftGVT is a Minecraft mod that turns text into builds with AI models running on your own PC. Type
 `/ttmc a mushroom house` and the build appears in front of you, block by block.
 
 - **Free and local.** No account and no API key. After the downloads, no internet either.
@@ -57,10 +57,10 @@ You need **Minecraft Java 26.2**, [Fabric Loader](https://fabricmc.net/use/) and
 [Fabric API](https://modrinth.com/mod/fabric-api).
 
 1. Download from the [latest release](../../releases/latest):
-   - `ttmc-1.1.0.jar`: the mod
-   - `ttmc-model-1.0.zip`: Cobble (1.0 GB)
-   - optional: `ttmc-quartz-1.0.zip`: Quartz (1.0 GB)
-2. Put `ttmc-1.1.0.jar` in your `.minecraft/mods/` folder.
+   - `craftgvt-1.1.0.jar`: the mod
+   - `craftgvt-cobble-1.0.zip`: Cobble (1.0 GB)
+   - optional: `craftgvt-quartz-1.0.zip`: Quartz (1.0 GB)
+2. Put `craftgvt-1.1.0.jar` in your `.minecraft/mods/` folder.
 3. Unzip the model files into `.minecraft/config/ttmc/`, so that
    `.minecraft/config/ttmc/ttmc.json` exists. Quartz lands in
    `.minecraft/config/ttmc/quartz/` and also needs the Cobble files.
@@ -82,6 +82,8 @@ offline. The mod starts it on your first build and stops it with the game. A bui
 16 GB of RAM, so close other big programs first.
 
 ## Use it
+
+The command is `/ttmc`, short for Text To Minecraft.
 
 | Command | What it does |
 |---|---|
@@ -249,5 +251,5 @@ authors on Sketchfab and used under CC BY 4.0 and CC0, with captions from **Cap3
 encoding uses OpenAI's [CLIP ViT-B/32](https://huggingface.co/openai/clip-vit-base-patch32) (MIT).
 Full credits are in [ATTRIBUTION.md](ATTRIBUTION.md).
 
-TTMC is not affiliated with Mojang or Microsoft. No Minecraft assets are included: the mod
+CraftGVT is not affiliated with Mojang or Microsoft. No Minecraft assets are included: the mod
 only stores block names and their average colors.

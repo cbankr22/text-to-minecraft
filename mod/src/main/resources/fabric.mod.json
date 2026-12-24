@@ -2,8 +2,8 @@
 	"schemaVersion": 1,
 	"id": "ttmc",
 	"version": "${version}",
-	"name": "TTMC: Text To Minecraft",
-	"description": "Type a prompt, get a build. Runs a local model, offline.",
+	"name": "CraftGVT",
+	"description": "Text to Minecraft builds. Type /ttmc and a prompt. Runs offline on your own PC.",
 	"license": "MIT",
 	"environment": "*",
 	"entrypoints": {

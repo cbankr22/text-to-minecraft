@@ -1,6 +1,6 @@
 """Pack the release files into data/release/ and write SHA256SUMS.txt.
 
-    .venv/Scripts/python scripts/pack_release.py --onnx data/onnx_quartz2 --cobble data/release/ttmc-model-1.0.zip
+    .venv/Scripts/python scripts/pack_release.py --onnx data/onnx_quartz2 --cobble data/release/craftgvt-cobble-1.0.zip
 
 Quartz shares the text encoder, tokenizer files and decoder of the Cobble download, so its zip holds only its own
 two models. It unzips into .minecraft/config/ttmc/, next to Cobble.
@@ -25,7 +25,7 @@ def sha256(path: Path) -> str:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--onnx", type=Path, default=ROOT / "data/onnx_quartz2")
-    ap.add_argument("--cobble", type=Path, default=ROOT / "data/release/ttmc-model-1.0.zip")
+    ap.add_argument("--cobble", type=Path, default=ROOT / "data/release/craftgvt-cobble-1.0.zip")
     ap.add_argument("--attribution", type=Path, default=ROOT / "data/release/attribution.csv")
     ap.add_argument("--out", type=Path, default=ROOT / "data/release")
     args = ap.parse_args()
@@ -41,7 +41,7 @@ def main() -> None:
     assert meta["blocks"] == cobble["blocks"], "Quartz and Cobble must share one block list"
     meta["version"] = "1.0"
 
-    quartz = args.out / "ttmc-quartz-1.0.zip"
+    quartz = args.out / "craftgvt-quartz-1.0.zip"
     with zipfile.ZipFile(quartz, "w", zipfile.ZIP_STORED) as z:
         z.writestr("quartz/quartz.json", json.dumps(meta, indent=2))
         for f in ("flow.onnx", "refiner64.onnx"):
@@ -51,14 +51,14 @@ def main() -> None:
     with zipfile.ZipFile(quartz) as z:
         assert z.testzip() is None
 
-    credits = args.out / "ttmc-attribution-1.1.zip"
+    credits = args.out / "craftgvt-attribution-1.1.zip"
     with zipfile.ZipFile(credits, "w", zipfile.ZIP_DEFLATED) as z:
         z.write(args.attribution, "attribution.csv")
         z.write(ROOT / "ATTRIBUTION.md", "ATTRIBUTION.md")
 
     version = next(line.split("=")[1].strip() for line in (ROOT / "mod/gradle.properties").read_text(encoding="utf-8").splitlines()
                    if line.startswith("version="))
-    jar = args.out / f"ttmc-{version}.jar"
+    jar = args.out / f"craftgvt-{version}.jar"
     shutil.copy2(ROOT / "mod/build/libs" / jar.name, jar)
     files = [jar, args.cobble, quartz, credits]
     (args.out / "SHA256SUMS.txt").write_text("".join(f"{sha256(f)}  {f.name}\n" for f in files), encoding="utf-8",

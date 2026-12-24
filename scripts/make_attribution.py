@@ -59,7 +59,7 @@ def main() -> None:
     lines = "\n".join(f"| {k} | {v:,} |" for k, v in counts.most_common())
     (out / "ATTRIBUTION.md").write_text(f"""# Attribution
 
-The TTMC model weights were trained on {sum(counts.values()):,} 3D models from
+The CraftGVT model weights were trained on {sum(counts.values()):,} 3D models from
 [Objaverse 1.0](https://objaverse.allenai.org/) (Deitke et al., 2023), originally published on
 [Sketchfab](https://sketchfab.com/) by their authors, with text captions from
 [Cap3D](https://huggingface.co/datasets/tiange/Cap3D) (Luo et al., 2023; ODC-By 1.0).
