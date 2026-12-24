@@ -1,0 +1,3 @@
+Unmodified subset of https://github.com/microsoft/TRELLIS at commit
+193e0502b5cb3eb5997ec457d5340e95d09b158e, MIT License (see LICENSE).
+Left out: mesh code (FlexiCubes), renderers, datasets, trainers and export tools, which Obsidian does not use.

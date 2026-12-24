@@ -6,6 +6,11 @@ Run in the teacher Python 3.11 environment (where xformers + spconv live):
 The Fabric mod calls POST http://127.0.0.1:8771/generate when a player runs:
     /ttmc obsidian a medieval stone castle
 
+Players never start this by hand: the mod installs, starts and stops it (ObsidianRuntime.java) with
+    --port 0 --parent-stdin     serve on a free port, exit as soon as the game goes away
+    --download-only             fetch the model files once, then exit
+Running it yourself is only needed for development.
+
 Endpoints:
     GET  /health     -> JSON status (device, mode, res)
     POST /generate   -> JSON {"prompt": str, "size": 64, "seed": int}
@@ -49,6 +54,48 @@ IMAGE_TEMPLATE = (
     "isometric three-quarter view, centered, {p}"
 )
 C0 = 0.28209479177387814  # SH degree-0 constant
+
+SDXL_REPO = "stabilityai/stable-diffusion-xl-base-1.0"
+LIGHTNING_REPO = "ByteDance/SDXL-Lightning"
+VAE_REPO = "madebyollin/sdxl-vae-fp16-fix"
+TRELLIS_REPO = "microsoft/TRELLIS-image-large"
+# The 4 TRELLIS models used here; the mesh and radiance field decoders (~3 GB) are never downloaded.
+TRELLIS_MODELS = ("sparse_structure_flow_model", "sparse_structure_decoder", "slat_flow_model", "slat_decoder_gs")
+SDXL_FILES = (
+    "unet/config.json",
+    "scheduler/scheduler_config.json",
+    "text_encoder/config.json",
+    "text_encoder/model.fp16.safetensors",
+    "text_encoder_2/config.json",
+    "text_encoder_2/model.fp16.safetensors",
+    "tokenizer/vocab.json",
+    "tokenizer/merges.txt",
+    "tokenizer/tokenizer_config.json",
+    "tokenizer/special_tokens_map.json",
+    "tokenizer_2/vocab.json",
+    "tokenizer_2/merges.txt",
+    "tokenizer_2/tokenizer_config.json",
+    "tokenizer_2/special_tokens_map.json",
+)
+DINO_COMMIT = "e1277af2ba9496fbadf7aec6eba56e8d882d1e35"
+
+
+def hub_file(repo: str, name: str) -> str:
+    """Path of a Hugging Face file, without touching the network when it is already on disk."""
+    from huggingface_hub import hf_hub_download, try_to_load_from_cache
+
+    cached = try_to_load_from_cache(repo, name)
+    return cached if isinstance(cached, str) else hf_hub_download(repo, name)
+
+
+def load_dinov2(name: str):
+    """TRELLIS's image encoder. torch.hub asks GitHub on every load, so use the local copy when there is one."""
+    repo = Path(torch.hub.get_dir()) / f"facebookresearch_dinov2_{DINO_COMMIT}"
+    if repo.is_dir():
+        return torch.hub.load(str(repo), name, source="local", pretrained=True)
+    return torch.hub.load(
+        f"facebookresearch/dinov2:{DINO_COMMIT}", name, pretrained=True, skip_validation=True, trust_repo=True
+    )
 
 # Match teacher_blocks.py SKIP_BLOCKS for clean Minecraft-friendly materials
 SKIP_BLOCKS = {
@@ -257,6 +304,43 @@ def gaussians_to_cube64(
 # Obsidian 1.0 Engine (SDXL-Lightning -> TRELLIS-image-large -> 64^3 cube)
 # --------------------------------------------------------------------------- #
 
+def _init_dinov2(pipe, name: str) -> None:
+    """Same as TrellisImageTo3DPipeline._init_image_cond_model, with the encoder loaded from disk."""
+    from torchvision import transforms
+
+    pipe.models["image_cond_model"] = load_dinov2(name).eval()
+    pipe.image_cond_model_transform = transforms.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225])
+
+
+def lower_priority() -> None:
+    """Let the game and everything else on the computer go first."""
+    if sys.platform == "win32":
+        import ctypes
+
+        kernel32 = ctypes.windll.kernel32
+        kernel32.GetCurrentProcess.restype = ctypes.c_void_p
+        kernel32.SetPriorityClass(ctypes.c_void_p(kernel32.GetCurrentProcess()), 0x00004000)  # BELOW_NORMAL
+    torch.set_num_threads(max(1, (os.cpu_count() or 2) // 2))
+
+
+def exit_with_parent() -> None:
+    """The game holds our stdin open. When it closes, however the game ended, free the GPU and quit."""
+    try:
+        if sys.platform == "win32":
+            # Look at the pipe instead of reading it: while a read waits, loading some libraries (SciPy) hangs.
+            import ctypes
+            import msvcrt
+
+            pipe = ctypes.c_void_p(msvcrt.get_osfhandle(sys.stdin.fileno()))
+            while ctypes.windll.kernel32.PeekNamedPipe(pipe, None, 0, None, None, None):
+                time.sleep(0.5)
+        else:
+            while sys.stdin.buffer.read(1024):
+                pass
+    finally:
+        os._exit(0)
+
+
 class ObsidianEngine:
     def __init__(
         self,
@@ -286,40 +370,34 @@ class ObsidianEngine:
         tdir = str(TRELLIS_DIR.resolve())
         if tdir not in sys.path:
             sys.path.insert(0, tdir)
+        # Only the Gaussian output is used, so the mesh code and its libraries (kaolin, open3d, FlexiCubes)
+        # and the .ply reader (plyfile, GPL) are replaced by empty stand-ins and need not be installed.
         o3d = types.ModuleType("open3d")
         o3d.geometry = types.SimpleNamespace(TriangleMesh=object)
-        sys.modules.setdefault("open3d", o3d)
-        for name in ("kaolin", "kaolin.utils", "kaolin.utils.testing"):
-            sys.modules.setdefault(name, types.ModuleType(name))
-        sys.modules["kaolin.utils.testing"].check_tensor = lambda *a, **k: True
+        mesh = types.ModuleType("trellis.representations.mesh")
+        mesh.MeshExtractResult = mesh.SparseFeatures2Mesh = object
+        ply = types.ModuleType("plyfile")
+        ply.PlyData = ply.PlyElement = object
+        for mod in (o3d, mesh, ply, types.ModuleType("utils3d")):
+            sys.modules.setdefault(mod.__name__, mod)
 
     def ensure_cached(self) -> None:
-        """Download any missing HF weights once at startup so /ttmc obsidian never times out."""
-        from huggingface_hub import hf_hub_download, snapshot_download
+        """Download any missing model files, one status line each, so generating never needs the network."""
+        import rembg
 
-        print("[obsidian] checking local Hugging Face cache...", flush=True)
-        hf_hub_download("ByteDance/SDXL-Lightning", f"sdxl_lightning_{self.img_steps}step_unet.safetensors")
-        base = "stabilityai/stable-diffusion-xl-base-1.0"
-        for fn in (
-            "unet/config.json",
-            "scheduler/scheduler_config.json",
-            "text_encoder/config.json",
-            "text_encoder/model.fp16.safetensors",
-            "text_encoder_2/config.json",
-            "text_encoder_2/model.fp16.safetensors",
-            "tokenizer/vocab.json",
-            "tokenizer/merges.txt",
-            "tokenizer/tokenizer_config.json",
-            "tokenizer/special_tokens_map.json",
-            "tokenizer_2/vocab.json",
-            "tokenizer_2/merges.txt",
-            "tokenizer_2/tokenizer_config.json",
-            "tokenizer_2/special_tokens_map.json",
-        ):
-            hf_hub_download(base, fn)
-        snapshot_download("madebyollin/sdxl-vae-fp16-fix", allow_patterns=["*.json", "*.safetensors"])
-        snapshot_download("microsoft/TRELLIS-image-large", allow_patterns=["pipeline.json", "ckpts/*"])
-        print("[obsidian] cache ready.", flush=True)
+        files = [(LIGHTNING_REPO, f"sdxl_lightning_{self.img_steps}step_unet.safetensors")]
+        files += [(SDXL_REPO, fn) for fn in SDXL_FILES]
+        files += [(VAE_REPO, "config.json"), (VAE_REPO, "diffusion_pytorch_model.safetensors")]
+        models = json.loads(Path(hub_file(TRELLIS_REPO, "pipeline.json")).read_text(encoding="utf-8"))["args"]["models"]
+        files += [(TRELLIS_REPO, f"{models[k]}.{ext}") for k in TRELLIS_MODELS for ext in ("json", "safetensors")]
+        for i, (repo, fn) in enumerate(files, 1):
+            print(f"[obsidian] model file {i}/{len(files) + 2}: {repo.split('/')[-1]}/{fn}", flush=True)
+            hub_file(repo, fn)
+        print(f"[obsidian] model file {len(files) + 1}/{len(files) + 2}: DINOv2 image encoder", flush=True)
+        load_dinov2("dinov2_vitl14_reg")
+        print(f"[obsidian] model file {len(files) + 2}/{len(files) + 2}: U2Net background remover", flush=True)
+        rembg.new_session("u2net")
+        print("[obsidian] all model files are on disk.", flush=True)
 
     def _load_sdxl(self):
         from accelerate import init_empty_weights
@@ -329,17 +407,16 @@ class ObsidianEngine:
             StableDiffusionXLPipeline,
             UNet2DConditionModel,
         )
-        from huggingface_hub import hf_hub_download
         from safetensors.torch import load_file
         from transformers import CLIPTextModel, CLIPTextModelWithProjection, CLIPTokenizer
 
-        base = "stabilityai/stable-diffusion-xl-base-1.0"
+        base = SDXL_REPO
         with init_empty_weights():
             unet = UNet2DConditionModel.from_config(UNet2DConditionModel.load_config(base, subfolder="unet"))
-        ckpt = hf_hub_download("ByteDance/SDXL-Lightning", f"sdxl_lightning_{self.img_steps}step_unet.safetensors")
+        ckpt = hub_file(LIGHTNING_REPO, f"sdxl_lightning_{self.img_steps}step_unet.safetensors")
         unet.load_state_dict(load_file(ckpt), assign=True)
         unet = unet.to(torch.float16)
-        vae = AutoencoderKL.from_pretrained("madebyollin/sdxl-vae-fp16-fix", torch_dtype=torch.float16)
+        vae = AutoencoderKL.from_pretrained(VAE_REPO, torch_dtype=torch.float16)
         te = CLIPTextModel.from_pretrained(base, subfolder="text_encoder", variant="fp16", torch_dtype=torch.float16)
         te2 = CLIPTextModelWithProjection.from_pretrained(
             base, subfolder="text_encoder_2", variant="fp16", torch_dtype=torch.float16
@@ -357,23 +434,18 @@ class ObsidianEngine:
         return pipe
 
     def _load_trellis(self):
-        from huggingface_hub import hf_hub_download
         from trellis import models as t_models
         from trellis.pipelines import samplers
         from trellis.pipelines.trellis_image_to_3d import TrellisImageTo3DPipeline
 
-        repo = "microsoft/TRELLIS-image-large"
-        cfg_file = hf_hub_download(repo, "pipeline.json")
+        cfg_file = hub_file(TRELLIS_REPO, "pipeline.json")
         args = json.loads(Path(cfg_file).read_text(encoding="utf-8"))["args"]
-        # Load ONLY the 4 models we actually use (skip ~3 GB unused slat_decoder_mesh & slat_decoder_rf!)
-        needed = ("sparse_structure_flow_model", "sparse_structure_decoder", "slat_flow_model", "slat_decoder_gs")
         loaded = {}
-        for k in needed:
-            v = args["models"][k]
-            try:
-                loaded[k] = t_models.from_pretrained(f"{repo}/{v}")
-            except Exception:
-                loaded[k] = t_models.from_pretrained(v)
+        for k in TRELLIS_MODELS:
+            cfg = hub_file(TRELLIS_REPO, f"{args['models'][k]}.json")
+            hub_file(TRELLIS_REPO, f"{args['models'][k]}.safetensors")
+            loaded[k] = t_models.from_pretrained(cfg[: -len(".json")])
+        TrellisImageTo3DPipeline._init_image_cond_model = _init_dinov2
         pipe = TrellisImageTo3DPipeline(
             models=loaded,
             sparse_structure_sampler=getattr(samplers, args["sparse_structure_sampler"]["name"])(
@@ -672,9 +744,15 @@ def main() -> None:
     ap.add_argument("--slat-steps", type=int, default=16, help="TRELLIS texture steps (12 fast, 16 balanced, 25 max)")
     ap.add_argument("--keep-warm", action="store_true", help="keep SDXL + TRELLIS in memory (needs 24GB+ VRAM or 32GB+ RAM)")
     ap.add_argument("--save-dir", type=Path, default=None, help="optional folder to save generated PNG + .bin")
+    ap.add_argument("--download-only", action="store_true", help="download the model files, then exit")
+    ap.add_argument("--parent-stdin", action="store_true", help="exit when stdin closes (set by the mod)")
     ap.add_argument("--no-precache", action="store_true", help="skip startup Hugging Face cache check")
     args = ap.parse_args()
 
+    if args.parent_stdin or args.download_only:
+        lower_priority()
+    if args.parent_stdin:
+        threading.Thread(target=exit_with_parent, daemon=True).start()
     engine = ObsidianEngine(
         img_steps=args.img_steps,
         ss_steps=args.ss_steps,
@@ -682,11 +760,13 @@ def main() -> None:
         keep_warm=args.keep_warm,
         save_dir=args.save_dir,
     )
-    if not args.no_precache:
+    if args.download_only or not args.no_precache:
         engine.ensure_cached()
+    if args.download_only:
+        return
     server = ThreadingHTTPServer((args.host, args.port), make_handler(engine))
     print(
-        f"TTMC Obsidian 1.0 server listening on http://{args.host}:{args.port} | "
+        f"TTMC Obsidian 1.0 server listening on http://{args.host}:{server.server_port} | "
         f"{engine.device_name} ({engine.vram_gb:.1f} GB VRAM) | "
         f"steps=({args.img_steps}, {args.ss_steps}, {args.slat_steps}) | "
         f"mode={'warm' if args.keep_warm else 'sequential-8GB-safe'}",

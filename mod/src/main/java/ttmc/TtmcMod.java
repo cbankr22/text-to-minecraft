@@ -7,6 +7,7 @@ import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.blocks.BlockStateParser;
@@ -14,6 +15,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
@@ -47,10 +49,13 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * /ttmc <prompt>   generate a build and place it in front of you
  * /ttmc undo       remove your last build (restores what was there)
+ * /ttmc obsidian <prompt>  the same with the Obsidian model (NVIDIA cards, see ObsidianRuntime)
+ * /ttmc setup obsidian     one-time download for Obsidian
  * /ttmc load <id>  place a saved build from config/ttmc/builds/<id>.bin
  *
  * Models live in config/ttmc/ (the files from scripts/export_onnx.py). Generation runs on its
@@ -69,6 +74,8 @@ public class TtmcMod implements ModInitializer {
     private static volatile Generator generator;
     private static volatile QuartzGenerator quartzGenerator;
     private static final Map<String, BlockState[]> PALETTES = new ConcurrentHashMap<>();
+    private static final ObsidianRuntime OBSIDIAN = new ObsidianRuntime();
+    private static final AtomicBoolean OBSIDIAN_SETUP = new AtomicBoolean();
     private static final HttpClient HTTP = HttpClient.newBuilder()
             .connectTimeout(Duration.ofSeconds(3))
             .build();
@@ -83,6 +90,8 @@ public class TtmcMod implements ModInitializer {
                         .then(Commands.literal("undo").executes(ctx -> undo(ctx.getSource())))
                         .then(Commands.literal("load").then(Commands.argument("build", StringArgumentType.greedyString())
                                 .executes(ctx -> load(ctx.getSource(), StringArgumentType.getString(ctx, "build")))))
+                        .then(Commands.literal("setup").then(Commands.literal("obsidian")
+                                .executes(ctx -> setupObsidian(ctx.getSource()))))
                         .then(Commands.literal("obsidian").then(Commands.argument("prompt", StringArgumentType.greedyString())
                                 .executes(ctx -> buildObsidian(ctx.getSource(), StringArgumentType.getString(ctx, "prompt")))))
                         .then(Commands.literal("quartz").then(Commands.argument("prompt", StringArgumentType.greedyString())
@@ -92,17 +101,19 @@ public class TtmcMod implements ModInitializer {
                         .then(Commands.argument("prompt", StringArgumentType.greedyString())
                                 .executes(ctx -> build(ctx.getSource(), StringArgumentType.getString(ctx, "prompt"))))));
 
+        // Leaving the world frees the graphics memory; closing the game stops Obsidian in any case.
+        ServerLifecycleEvents.SERVER_STOPPING.register(server -> OBSIDIAN.stop());
+
         if (Boolean.getBoolean("ttmc.buildWinterWorld") || "1".equals(System.getenv("TTMC_BUILD_WINTER_WORLD"))) {
             ServerLifecycleEvents.SERVER_STARTED.register(WinterWorldBuilder::buildAndShutdown);
         }
     }
 
-    static String obsidianUrl() {
-        String prop = System.getProperty("ttmc.obsidian.url");
-        if (prop != null && !prop.isBlank()) return prop.replaceAll("/+$", "");
-        String env = System.getenv("TTMC_OBSIDIAN_URL");
-        if (env != null && !env.isBlank()) return env.replaceAll("/+$", "");
-        return "http://127.0.0.1:8771";
+    /** Address of an Obsidian server the player runs themselves, or null to let the mod run it. */
+    static String externalObsidianUrl() {
+        String url = System.getProperty("ttmc.obsidian.url");
+        if (url == null || url.isBlank()) url = System.getenv("TTMC_OBSIDIAN_URL");
+        return url == null || url.isBlank() ? null : url.replaceAll("/+$", "");
     }
 
     static Path modelDir() {
@@ -215,6 +226,40 @@ public class TtmcMod implements ModInitializer {
         return 1;
     }
 
+    /** The player asked for the download, by command or by clicking the offer from {@link #buildObsidian}. */
+    private static int setupObsidian(CommandSourceStack source) {
+        MinecraftServer server = source.getServer();
+        if (OBSIDIAN.installed()) {
+            source.sendSuccess(() -> Component.literal("Obsidian is already set up. Try /ttmc obsidian a castle"), false);
+            return 1;
+        }
+        if (!OBSIDIAN_SETUP.compareAndSet(false, true)) {
+            source.sendFailure(Component.literal("Obsidian is already being set up."));
+            return 0;
+        }
+        Thread t = new Thread(() -> {
+            try {
+                String problem = ObsidianRuntime.unsupportedReason();
+                if (problem != null) throw new IllegalStateException(problem);
+                OBSIDIAN.install(msg -> server.execute(() ->
+                        source.sendSuccess(() -> Component.literal("Obsidian setup: " + msg), false)));
+                server.execute(() -> source.sendSuccess(() -> Component.literal(
+                        "Obsidian is ready. Try /ttmc obsidian a castle"), false));
+            } catch (Throwable e) {
+                LOG.error("TTMC Obsidian setup failed", e);
+                server.execute(() -> source.sendFailure(Component.literal("Obsidian setup stopped: " + e.getMessage()
+                        + " Run /ttmc setup obsidian to continue where it left off.")));
+            } finally {
+                OBSIDIAN_SETUP.set(false);
+            }
+        }, "ttmc-obsidian-setup");
+        t.setDaemon(true);
+        t.start();
+        source.sendSuccess(() -> Component.literal(
+                "Setting up Obsidian. You can keep playing; if you quit, the setup continues next time you run it."), false);
+        return 1;
+    }
+
     private static int buildObsidian(CommandSourceStack source, String text) throws CommandSyntaxException {
         ServerPlayer player = source.getPlayerOrException();
         MinecraftServer server = source.getServer();
@@ -224,7 +269,18 @@ public class TtmcMod implements ModInitializer {
         Direction facing = player.getDirection();
         ServerLevel level = (ServerLevel) player.level();
         UUID id = player.getUUID();
-        String baseUrl = obsidianUrl();
+        String externalUrl = externalObsidianUrl();
+        if (externalUrl == null && !OBSIDIAN.installed()) {
+            if (OBSIDIAN_SETUP.get()) {
+                source.sendFailure(Component.literal("Obsidian is still being set up."));
+                return 0;
+            }
+            source.sendSuccess(() -> Component.literal("Obsidian needs a one-time download of "
+                    + ObsidianRuntime.DOWNLOAD_SIZE + ". After that it runs offline on your graphics card, for free. ")
+                    .append(Component.literal("[Download]").withStyle(style -> style.withColor(ChatFormatting.GREEN)
+                            .withClickEvent(new ClickEvent.RunCommand("/ttmc setup obsidian")))), false);
+            return 0;
+        }
         source.sendSuccess(() -> Component.literal(String.format(
                 "Building \"%s\" with Obsidian 1.0 HD (%d blocks, stairs/slabs/glow)...",
                 parsed.prompt(), reqSize)), false);
@@ -232,6 +288,7 @@ public class TtmcMod implements ModInitializer {
         WORKER.submit(() -> {
             try {
                 long t = System.currentTimeMillis();
+                String baseUrl = externalUrl != null ? externalUrl : OBSIDIAN.start();
                 JsonObject payload = new JsonObject();
                 payload.addProperty("prompt", parsed.prompt());
                 payload.addProperty("size", reqSize);
@@ -285,13 +342,10 @@ public class TtmcMod implements ModInitializer {
                                 n, b.sx(), b.sy(), b.sz(), secs)), false);
                     });
                 }
-            } catch (ConnectException e) {
-                server.execute(() -> source.sendFailure(Component.literal(
-                        "Obsidian server not running at " + baseUrl + ". Start scripts/start_obsidian.ps1 first.")));
             } catch (Throwable e) {
                 LOG.error("TTMC Obsidian build failed", e);
-                String msg = (e.getCause() instanceof ConnectException)
-                        ? "Obsidian server not running at " + baseUrl + ". Start scripts/start_obsidian.ps1 first."
+                String msg = externalUrl != null && (e instanceof ConnectException || e.getCause() instanceof ConnectException)
+                        ? "No Obsidian server is running at " + externalUrl + "."
                         : "TTMC Obsidian: " + e.getMessage();
                 server.execute(() -> source.sendFailure(Component.literal(msg)));
             }

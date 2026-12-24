@@ -35,7 +35,26 @@ tasks.matching { it.name == 'runServer' }.configureEach {
 	jvmArgs "-Xmx4G"
 }
 
+// Obsidian's Python side (see ObsidianRuntime.java), laid out like this repository so the scripts find their files
+def engineZip = tasks.register('engineZip', Zip) {
+	archiveFileName = 'ttmc-engine.zip'
+	destinationDirectory = layout.buildDirectory.dir('engine')
+	preserveFileTimestamps = false
+	reproducibleFileOrder = true
+	from('../scripts') {
+		include 'obsidian_server.py', 'obsidian_voxel.py', 'obsidian_hd.py'
+		into 'scripts'
+	}
+	from('../ttmc/blocks.json') { into 'ttmc' }
+	from('engine/requirements.txt')
+	from('engine/trellis') {
+		exclude '**/__pycache__/**'
+		into 'data/teacher/TRELLIS/trellis'
+	}
+}
+
 processResources {
+	from(engineZip)
 	def version = project.version
 	inputs.property "version", version
 	filesMatching("fabric.mod.json") {
