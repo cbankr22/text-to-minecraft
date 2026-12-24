@@ -13,7 +13,7 @@ Its light blocks look like normal blocks here.
 A vision model (SigLIP) looked at pictures of each build and scored how well they match the prompt. "Right
 prompt first" is how often it picked the correct prompt out of all 24.
 
-| | Cobble 1.0 | Quartz 2.0 | Obsidian 1.0 |
+| | Cobble 1.0 | Quartz 1.0 | Obsidian 1.0 |
 |---|---|---|---|
 | Prompt match (higher is better) | 0.065 | 0.084 | 0.097 |
 | Right prompt first | 71% | 75% | 96% |

@@ -28,7 +28,7 @@ TTMC is a Minecraft mod that turns text into builds with AI models running on yo
 
 ## The models
 
-| | Cobble 1.0 | Quartz 2.0 | Obsidian 1.0 |
+| | Cobble 1.0 | Quartz 1.0 | Obsidian 1.0 |
 |---|---|---|---|
 | **Command** | `/ttmc <prompt>` | `/ttmc quartz <prompt>` | `/ttmc obsidian <prompt>` |
 | **Detail** | 32×32×32 | 64×64×64 | up to 128 blocks, 64 by default |
@@ -59,7 +59,7 @@ You need **Minecraft Java 26.2**, [Fabric Loader](https://fabricmc.net/use/) and
 1. Download from the [latest release](../../releases/latest):
    - `ttmc-1.1.0.jar`: the mod
    - `ttmc-model-1.0.zip`: Cobble (1.0 GB)
-   - optional: `ttmc-quartz-2.0.zip`: Quartz (1.0 GB)
+   - optional: `ttmc-quartz-1.0.zip`: Quartz (1.0 GB)
 2. Put `ttmc-1.1.0.jar` in your `.minecraft/mods/` folder.
 3. Unzip the model files into `.minecraft/config/ttmc/`, so that
    `.minecraft/config/ttmc/ttmc.json` exists. Quartz lands in

@@ -39,9 +39,9 @@ def main() -> None:
         cobble = json.loads(z.read(names["ttmc.json"]))
     assert meta["kind"] == "quartz_cascade_64"
     assert meta["blocks"] == cobble["blocks"], "Quartz and Cobble must share one block list"
-    meta["version"] = "2.0"
+    meta["version"] = "1.0"
 
-    quartz = args.out / "ttmc-quartz-2.0.zip"
+    quartz = args.out / "ttmc-quartz-1.0.zip"
     with zipfile.ZipFile(quartz, "w", zipfile.ZIP_STORED) as z:
         z.writestr("quartz/quartz.json", json.dumps(meta, indent=2))
         for f in ("flow.onnx", "refiner64.onnx"):

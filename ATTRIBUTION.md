@@ -22,7 +22,7 @@ in `attribution.csv` (115 MB, too large for this repository). It is attached to 
 
 Thank you to every Sketchfab author who shared their work under an open license.
 
-## Quartz 2.0
+## Quartz 1.0
 
 Quartz starts from the Cobble weights, so everything above applies to it too. It was then trained on:
 

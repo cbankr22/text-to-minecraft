@@ -29,7 +29,7 @@ from ttmc.voxelize import block_vocab  # noqa: E402
 OUT = ROOT / "docs" / "images"
 HERO = ["a_medieval_stone_castle_with_towers", "a_small_cottage_with_a_red_roof", "a_pirate_ship",
         "a_steam_locomotive", "a_dragon", "a_giraffe"]
-MODELS = [("cobble", "Cobble 1.0", "32 blocks"), ("qf_s2_b_qf_s1_b_s1", "Quartz 2.0", "64 blocks"),
+MODELS = [("cobble", "Cobble 1.0", "32 blocks"), ("qf_s2_b_qf_s1_b_s1", "Quartz 1.0", "64 blocks"),
           ("obsidian_v3", "Obsidian 1.0", "64 blocks")]
 BG, FG, DIM = (22, 24, 29), (235, 235, 235), (150, 155, 165)
 

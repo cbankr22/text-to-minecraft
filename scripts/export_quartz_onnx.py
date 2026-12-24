@@ -1,4 +1,4 @@
-"""Export Quartz 2.0 (64^3 Cascaded Discrete-Block Generator) to ONNX for the Fabric Minecraft mod.
+"""Export Quartz 1.0 (64^3 Cascaded Discrete-Block Generator) to ONNX for the Fabric Minecraft mod.
 
 Exports to --out (default mod/run/config/ttmc/quartz):
   - flow.onnx         Stage 1 FlowT2V (211M): (latent [B,512,5], t [B], text_h [B,77,512], text_pad [B,77]) -> velocity
@@ -157,7 +157,7 @@ def main() -> None:
     names, _ = block_vocab()
     meta = {
         "kind": "quartz_cascade_64",
-        "version": "2.0",
+        "version": "1.0",
         "res": 64,
         "coarse_res": 32,
         "seq": int(flow.seq),
