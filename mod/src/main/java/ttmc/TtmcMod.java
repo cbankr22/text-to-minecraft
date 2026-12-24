@@ -144,12 +144,12 @@ public class TtmcMod implements ModInitializer {
         if (quartzGenerator == null) {
             Path dir = quartzModelDir();
             if (!Files.exists(dir.resolve("quartz.json"))) {
-                throw new IllegalStateException("Quartz 2.0 bundle not found in " + modelDir().resolve("quartz").toAbsolutePath());
+                throw new IllegalStateException("Quartz 1.0 bundle not found in " + modelDir().resolve("quartz").toAbsolutePath());
             }
             long t = System.currentTimeMillis();
             int threads = Math.max(1, Runtime.getRuntime().availableProcessors() / 2);
             quartzGenerator = new QuartzGenerator(dir, threads);
-            LOG.info("TTMC Quartz 2.0 models loaded in {} ms (provider={}, cpuThreads={})",
+            LOG.info("TTMC Quartz 1.0 models loaded in {} ms (provider={}, cpuThreads={})",
                     System.currentTimeMillis() - t, quartzGenerator.provider, threads);
         }
         return quartzGenerator;
@@ -196,8 +196,8 @@ public class TtmcMod implements ModInitializer {
         UUID id = player.getUUID();
         boolean firstLoad = (quartzGenerator == null);
         source.sendSuccess(() -> Component.literal(firstLoad
-                ? "Loading Quartz 2.0 & building \"" + parsed.prompt() + "\"..."
-                : "Building \"" + parsed.prompt() + "\" with Quartz 2.0 (" + quartzGenerator.provider + ")..."), false);
+                ? "Loading Quartz 1.0 & building \"" + parsed.prompt() + "\"..."
+                : "Building \"" + parsed.prompt() + "\" with Quartz 1.0 (" + quartzGenerator.provider + ")..."), false);
 
         WORKER.submit(() -> {
             try {
@@ -206,7 +206,7 @@ public class TtmcMod implements ModInitializer {
                 if (firstLoad) {
                     double loadSec = (System.currentTimeMillis() - tLoad0) / 1000.0;
                     server.execute(() -> source.sendSuccess(() -> Component.literal(String.format(
-                            "Quartz 2.0 loaded in %.1f s (%s) — generating...", loadSec, q.provider)), false));
+                            "Quartz 1.0 loaded in %.1f s (%s) — generating...", loadSec, q.provider)), false));
                 }
                 long t = System.currentTimeMillis();
                 byte[] grid = q.generate(parsed.prompt(), ThreadLocalRandom.current().nextLong());
@@ -215,11 +215,11 @@ public class TtmcMod implements ModInitializer {
                 server.execute(() -> {
                     int n = place(level, feet, facing, b, "quartz", q.blockNames, id);
                     source.sendSuccess(() -> Component.literal(String.format(
-                            "Placed %d blocks (%dx%dx%d) in %.1f s [Quartz 2.0 | %s]. /ttmc undo removes it.",
+                            "Placed %d blocks (%dx%dx%d) in %.1f s [Quartz 1.0 | %s]. /ttmc undo removes it.",
                             n, b.sx(), b.sy(), b.sz(), secs, q.provider)), false);
                 });
             } catch (Throwable e) {
-                LOG.error("TTMC Quartz 2.0 build failed", e);
+                LOG.error("TTMC Quartz 1.0 build failed", e);
                 server.execute(() -> source.sendFailure(Component.literal("TTMC Quartz: " + e.getMessage())));
             }
         });

@@ -38,15 +38,17 @@ The Open RAIL++-M use restrictions are passed on with the Quartz weights. See
 
 ## Obsidian 1.0
 
-Obsidian runs these models. None of them are in this repository or its releases: the setup script and the server
-download them from their authors.
+Obsidian runs these models. None of the model files are in this repository or its releases: `/ttmc setup obsidian`
+downloads them from their authors. The mod does include a trimmed copy of the TRELLIS code, in `mod/engine/trellis`,
+with its license. The setup also downloads [uv](https://github.com/astral-sh/uv) (MIT or Apache 2.0), Python and the
+packages listed in `mod/engine/requirements.txt`, each under its own license.
 
 | Model or code | License |
 |---|---|
 | [SDXL base 1.0](https://huggingface.co/stabilityai/stable-diffusion-xl-base-1.0) (Stability AI) | CreativeML Open RAIL++-M |
 | [SDXL-Lightning](https://huggingface.co/ByteDance/SDXL-Lightning) (ByteDance) | CreativeML Open RAIL++-M |
 | [sdxl-vae-fp16-fix](https://huggingface.co/madebyollin/sdxl-vae-fp16-fix) | MIT |
-| [TRELLIS](https://github.com/microsoft/TRELLIS) (Microsoft) | MIT; some of its submodules have their own licenses |
+| [TRELLIS](https://github.com/microsoft/TRELLIS) (Microsoft) | MIT |
 | [DINOv2](https://github.com/facebookresearch/dinov2) (Meta) | Apache 2.0 |
 | [rembg](https://github.com/danielgatis/rembg) with U²-Net | MIT, Apache 2.0 |
 

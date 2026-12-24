@@ -33,11 +33,11 @@ TTMC is a Minecraft mod that turns text into builds with AI models running on yo
 | **Command** | `/ttmc <prompt>` | `/ttmc quartz <prompt>` | `/ttmc obsidian <prompt>` |
 | **Detail** | 32×32×32 | 64×64×64 | up to 128 blocks, 64 by default |
 | **Blocks** | full blocks | full blocks | full blocks, stairs, slabs and lights |
-| **Runs on** | CPU | CPU, or GPU with a custom build | NVIDIA GPU, through a local Python server |
-| **Time per build** | about 20 s on a 6-core CPU | about 1 s on a GPU; slower than Cobble on a CPU | over a minute on an RTX 3070 |
-| **Download** | 1.0 GB | Cobble + 1.0 GB | several GB of packages and models |
+| **Runs on** | CPU | CPU, or GPU with a custom build | NVIDIA GPU with 8 GB, Windows |
+| **Time per build** | about 20 s on a 6-core CPU | about 35 s on a 6-core CPU; about 1 s on a GPU | about 2 minutes on an RTX 3070 |
+| **Download** | 1.0 GB | Cobble + 1.0 GB | about 14 GB, from inside the game |
 | **What it is** | our own model, trained from scratch | Cobble fine-tuned, plus our own 42M upscaler | SDXL-Lightning and TRELLIS, plus our block converter |
-| **Prompt match** ([how](docs/COMPARISON.md#scores)) | 0.065 | 0.084 | 0.097 |
+| **Prompt match** ([how](docs/COMPARISON.md#scores)) | 0.065 | 0.084 | 0.103 |
 
 <div align="center">
 <img src="docs/images/models.png" width="85%" alt="Six prompts built by Cobble, Quartz and Obsidian, side by side">
@@ -46,8 +46,8 @@ TTMC is a Minecraft mod that turns text into builds with AI models running on yo
 </div>
 
 **Which one?** Cobble is the easiest to install. Quartz gives smoother, larger shapes, but its colors
-can be dull or patchy. Obsidian follows prompts best and has the most detail, but it needs the GPU
-setup and sometimes builds two of the thing you asked for.
+can be dull or patchy. Obsidian follows prompts best and has the most detail, but it needs a
+strong PC and a big download, and sometimes builds two of the thing you asked for.
 
 ---
 
@@ -69,16 +69,17 @@ You need **Minecraft Java 26.2**, [Fabric Loader](https://fabricmc.net/use/) and
 
 ### Obsidian (optional)
 
-Obsidian needs Windows, an NVIDIA GPU with 8 GB of memory or more, [git](https://git-scm.com/) and
-[Python 3.11](https://www.python.org/downloads/). In a copy of this repository:
+Obsidian needs 64-bit Windows, an NVIDIA graphics card with 8 GB of memory, 16 GB of RAM and 25 GB of
+free disk space. In the game, run this once:
 
-```powershell
-powershell -ExecutionPolicy Bypass -File scripts\setup_obsidian.ps1
-powershell -ExecutionPolicy Bypass -File scripts\start_obsidian.ps1
+```
+/ttmc setup obsidian
 ```
 
-The first command installs the packages, and only needs to run once. The second starts the server;
-its first start downloads the model weights. Leave it running while you play. The server only listens on your own PC.
+It downloads about 14 GB: a private copy of Python and the models. You can keep playing while it
+runs, and if you quit, running it again picks up where it left off. After that, Obsidian works
+offline. The mod starts it on your first build and stops it with the game. A build can use nearly all of
+16 GB of RAM, so close other big programs first.
 
 ## Use it
 
@@ -86,7 +87,8 @@ its first start downloads the model weights. Leave it running while you play. Th
 |---|---|
 | `/ttmc a red sports car` | Builds it with Cobble, 2 blocks in front of you, on the ground |
 | `/ttmc quartz a red sports car` | Builds it with Quartz |
-| `/ttmc obsidian a red sports car` | Builds it with Obsidian (its server must be running) |
+| `/ttmc obsidian a red sports car` | Builds it with Obsidian |
+| `/ttmc setup obsidian` | Downloads Obsidian, once |
 | `/ttmc a lighthouse, 40 blocks tall` | Exact size: `N blocks tall`, `N blocks wide`, or `N blocks` (longest side). Up to 256, or 16 to 128 with Obsidian |
 | `/ttmc small a wooden chair` | Size words, Cobble only: `tiny` 8, `little` 12, `small` 16, `medium` 24, `big` 32, `huge` 48, `giant` 64, `massive` 128 blocks |
 | `/ttmc load <name>` | Places a saved build from `.minecraft/config/ttmc/builds/` |
@@ -196,7 +198,7 @@ planned.
   builds. Interiors are not designed to be walked into, and only Obsidian places stairs and slabs.
 - **Rare prompts** come out vague, and colors drift: a "red" car can come out orange or pink. Run it
   again.
-- **Quartz on a CPU is slow.** It takes 24 steps where Cobble takes 10. The released jar uses the CPU;
+- **Quartz is slower than Cobble on a CPU.** It takes 24 steps where Cobble takes 10. The released jar uses the CPU;
   `./gradlew build -Pgpu` makes a jar of about 680 MB that uses an NVIDIA GPU, if CUDA 12 and cuDNN 9 are installed.
 
 ## Roadmap
@@ -228,7 +230,8 @@ The [release](../../releases/latest) has the models in ONNX format. The scripts 
 | `scripts/teacher_gen.py`, `quartz_teacher.py` | make 3D training examples with TRELLIS |
 | `scripts/train_quartz_s1.py`, `train_quartz_refine.py` | train the two Quartz steps |
 | `scripts/export_quartz_onnx.py` | export Quartz for the mod |
-| `scripts/obsidian_server.py`, `obsidian_voxel.py` | the Obsidian server and its block converter |
+| `scripts/obsidian_server.py`, `obsidian_voxel.py` | Obsidian's Python side, which the mod runs, and its block converter |
+| `scripts/setup_obsidian.ps1`, `start_obsidian.ps1` | run that Python side by hand, for development (set `TTMC_OBSIDIAN_URL` to use it from the mod) |
 | `scripts/make_comparison_images.py` | the comparison images above |
 | `scripts/runpod_launch.py`, `runpod_watch.py` | one-command training on a rented GPU |
 | `mod/` | the Fabric mod (Java 25, `./gradlew build`) |

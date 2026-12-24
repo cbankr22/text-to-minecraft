@@ -20,7 +20,7 @@ import java.util.Map;
 import java.util.SplittableRandom;
 
 /**
- * Quartz 2.0 (64^3) cascaded discrete-block text-to-Minecraft generator on ONNX Runtime:
+ * Quartz 1.0 (64^3) cascaded discrete-block text-to-Minecraft generator on ONNX Runtime:
  *   1. CLIP-B/32 text encoder (CPU, ~15 ms — shared with Cobble if not duplicated in quartz/)
  *   2. Stage 1 FlowT2V (211M): shifted Euler flow matching from noise -> 512x5 FSQ latent
  *   3. Stage 1 Decoder (vqvae32b): rounds latent to FSQ grid -> 32^3 uint8 Minecraft block IDs

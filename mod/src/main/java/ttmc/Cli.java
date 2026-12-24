@@ -7,7 +7,7 @@ import java.nio.file.Path;
 import java.util.Arrays;
 
 /**
- * Checks the Java pipeline outside Minecraft (auto-detects Quartz 2.0 quartz.json vs Cobble ttmc.json):
+ * Checks the Java pipeline outside Minecraft (auto-detects Quartz 1.0 quartz.json vs Cobble ttmc.json):
  *   java -cp <classes + onnxruntime + gson> ttmc.Cli <model dir> <out.bin|.raw64> "prompt" [seed] [zNoise.f32] [xNoise.f32]
  */
 public final class Cli {
@@ -26,7 +26,7 @@ public final class Cli {
         boolean isQuartz = Files.exists(dir.resolve("quartz.json"));
 
         Sizing.Parsed parsed = isQuartz ? Sizing.parse(prompt, 64, false) : Sizing.parse(prompt);
-        ClipTokenizer tok = new ClipTokenizer(dir, 77);
+        ClipTokenizer tok = new ClipTokenizer(Files.exists(dir.resolve("vocab.json")) ? dir : dir.getParent(), 77);
         long[] ids = tok.encode(parsed.prompt())[0];
         int n = 0;
         while (n < ids.length && !(ids[n] == 49407 && n > 0)) n++;
@@ -36,7 +36,7 @@ public final class Cli {
         if (isQuartz) {
             long tLoad = System.currentTimeMillis();
             try (QuartzGenerator q = new QuartzGenerator(dir, threads)) {
-                System.out.printf("loaded Quartz 2.0 in %.1f s (provider=%s)%n",
+                System.out.printf("loaded Quartz 1.0 in %.1f s (provider=%s)%n",
                         (System.currentTimeMillis() - tLoad) / 1000.0, q.provider);
                 long t = System.currentTimeMillis();
                 byte[] grid;

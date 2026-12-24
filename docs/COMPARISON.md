@@ -15,11 +15,11 @@ prompt first" is how often it picked the correct prompt out of all 24.
 
 | | Cobble 1.0 | Quartz 1.0 | Obsidian 1.0 |
 |---|---|---|---|
-| Prompt match (higher is better) | 0.065 | 0.084 | 0.097 |
+| Prompt match (higher is better) | 0.065 | 0.084 | 0.103 |
 | Right prompt first | 71% | 75% | 96% |
 
 This is a small test: 24 prompts, one try each, so small gaps mean little. For example, 71% and 75% differ by a
-single prompt. Obsidian was scored with an older block converter, not the one in the pictures. The exact test prompts were left
+single prompt. Obsidian was scored as full blocks only, without its stairs, slabs and lights. The exact test prompts were left
 out of Quartz's training, but similar subjects were not.
 
 To redraw the pictures: `python scripts/make_comparison_images.py` (needs the saved test builds).

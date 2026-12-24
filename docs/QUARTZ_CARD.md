@@ -46,7 +46,7 @@ it had no reward tuning or preference tuning afterwards.
 - Full blocks only: no stairs, slabs or other block states.
 - Colors can be dull, patchy or wrong. Thin parts are often lost.
 - The shared 32³ decoder limits fine detail.
-- It is slow on a CPU: 24 steps, against 10 for Cobble.
+- It is slower than Cobble on a CPU: about 35 seconds per build on a 6-core Ryzen 5 5600X, with 24 steps against 10.
 
 ## License
 
