@@ -3,8 +3,8 @@
     .venv/Scripts/python scripts/make_comparison_images.py [convert] [hero] [full]
 
 convert  saved TRELLIS outputs -> Obsidian blocks with the current converter (CPU; finished models are skipped, --redo repeats them)
-hero     models.png: six prompts, one column per model
-full     models_1.png .. models_3.png: all 24 evaluation prompts, eight per image
+hero     models.jpg: one prompt, one column per model
+full     models_1.jpg .. models_3.jpg: all 24 evaluation prompts, eight per image
 
 Every build is seed 0, one try per prompt. Cobble and Quartz grids come from the evaluation dumps written by
 scripts/quartz_eval.py and scripts/eval_quartz_refine.py. Blocks are drawn in their average colour, without textures.
@@ -23,15 +23,13 @@ from PIL import Image, ImageDraw, ImageFont
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
-from ttmc.render import render_iso  # noqa: E402
 from ttmc.voxelize import block_vocab  # noqa: E402
 
 OUT = ROOT / "docs" / "images"
-HERO = ["a_medieval_stone_castle_with_towers", "a_small_cottage_with_a_red_roof", "a_pirate_ship",
-        "a_steam_locomotive", "a_dragon", "a_giraffe"]
+HERO = "a_medieval_stone_castle_with_towers"
 MODELS = [("cobble", "Cobble 1.0", "32 blocks"), ("qf_s2_b_qf_s1_b_s1", "Quartz 1.0", "64 blocks"),
           ("obsidian_v3", "Obsidian 1.0", "64 blocks")]
-BG, FG, DIM = (22, 24, 29), (235, 235, 235), (150, 155, 165)
+BG, FG, DIM = (233, 238, 245), (28, 32, 40), (95, 103, 116)
 
 
 def font(size: int):
@@ -65,21 +63,12 @@ def convert(data: Path, redo: bool) -> None:
 
 
 def tile(path: Path, size: int) -> Image.Image:
-    _, vrgb = block_vocab()
-    f = np.load(path)
-    b = f["blocks"]
-    if "piece" in f:  # stairs and slabs: draw at two cells per block
-        from obsidian_voxel import _corner_grid
-        occ = _corner_grid(f["piece"])
-        col = vrgb[b].astype(np.uint8).repeat(2, 0).repeat(2, 1).repeat(2, 2)
-        return render_iso(col, occ, size * 3, bg=BG).resize((size, size), Image.Resampling.LANCZOS)
-    ys, zs, xs = np.nonzero(b)
-    b = b[ys.min():ys.max() + 1, zs.min():zs.max() + 1, xs.min():xs.max() + 1]
-    return render_iso(vrgb[b].astype(np.uint8), b > 0, size * 3, bg=BG).resize((size, size), Image.Resampling.LANCZOS)
+    from render_builds import render
+    return render(path, size, size, bg=BG)
 
 
 def sheet(data: Path, rows: list[dict], size: int, name: str) -> None:
-    label, top = 190, 74
+    label, top = 190, 84
     img = Image.new("RGB", (label + size * len(MODELS), top + size * len(rows)), BG)
     d = ImageDraw.Draw(img)
     for j, (tag, title, note) in enumerate(MODELS):
@@ -95,8 +84,19 @@ def sheet(data: Path, rows: list[dict], size: int, name: str) -> None:
                 lines.append("")
             lines[-1] = f"{lines[-1]} {w}".strip()
         d.multiline_text((16, top + i * size + size // 2), "\n".join(lines), fill=FG, font=font(20), anchor="lm", spacing=6)
-    img.quantize(256, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).save(OUT / name, optimize=True)
+    img.save(OUT / name, quality=88, optimize=True)
     print(name, img.size)
+
+
+def hero(data: Path) -> None:
+    size, top = 480, 76
+    img = Image.new("RGB", (size * len(MODELS), top + size), BG)
+    d = ImageDraw.Draw(img)
+    for j, (tag, title, note) in enumerate(MODELS):
+        img.paste(tile(data / "quartz2/eval" / tag / f"{HERO}__s0.npz", size), (j * size, top))
+        d.text((j * size + size // 2, 22), title, fill=FG, font=font(32), anchor="ma")
+        d.text((j * size + size // 2, 60), note, fill=DIM, font=font(20), anchor="ma")
+    img.save(OUT / "models.jpg", quality=90, optimize=True)
 
 
 def main() -> None:
@@ -110,10 +110,10 @@ def main() -> None:
     if "convert" in args.steps:
         convert(args.data, args.redo)
     if "hero" in args.steps:
-        sheet(args.data, [next(r for r in rows if r["slug"] == s) for s in HERO], 300, "models.png")
+        hero(args.data)
     if "full" in args.steps:
         for k in range(3):
-            sheet(args.data, rows[k * 8:k * 8 + 8], 260, f"models_{k + 1}.png")
+            sheet(args.data, rows[k * 8:k * 8 + 8], 260, f"models_{k + 1}.jpg")
 
 
 if __name__ == "__main__":

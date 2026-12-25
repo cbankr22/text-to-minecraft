@@ -4,9 +4,9 @@ All 24 test prompts, each built once by every model with the same seed. Nothing 
 Blocks are drawn in their average color, without textures. Obsidian's stairs and slabs are drawn in their real shape.
 Its light blocks look like normal blocks here.
 
-![Prompts 1 to 8](images/models_1.png)
-![Prompts 9 to 16](images/models_2.png)
-![Prompts 17 to 24](images/models_3.png)
+![Prompts 1 to 8](images/models_1.jpg)
+![Prompts 9 to 16](images/models_2.jpg)
+![Prompts 17 to 24](images/models_3.jpg)
 
 ## Scores
 
