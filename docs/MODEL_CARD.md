@@ -10,12 +10,12 @@ library_name: pytorch
 pipeline_tag: text-to-3d
 ---
 
-# Cobble 1.0 (CraftGVT)
+# Cobble 1.0 (TTMC: Text To Minecraft)
 
 The card for Quartz is [QUARTZ_CARD.md](QUARTZ_CARD.md). A text-to-voxel model that turns a short prompt into a 32×32×32 build of Minecraft blocks.
-It powers the CraftGVT Minecraft mod (Fabric, Minecraft 26.2), where it runs offline on the
+It powers the TTMC Minecraft mod (Fabric, Minecraft 26.2), where it runs offline on the
 player's CPU through ONNX Runtime. Code, mod and training pipeline: see the GitHub repository
-`cbankr22/CraftGVT`.
+`text-to-minecraft`.
 
 ## Files
 
@@ -27,7 +27,7 @@ player's CPU through ONNX Runtime. Code, mod and training pipeline: see the GitH
 | `ttmc.json` | settings and the block list (index = block id, 0 = air) |
 | `vocab.json`, `merges.txt` | CLIP tokenizer files |
 
-These are in `craftgvt-cobble-1.0.zip`. `craftgvt-attribution-1.1.zip` lists all 527,084 training models with authors and
+These are in `ttmc-model-1.0.zip`. `ttmc-attribution-1.1.zip` lists all 527,084 training models with authors and
 licenses.
 
 ## Model

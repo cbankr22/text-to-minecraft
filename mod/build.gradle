@@ -31,11 +31,6 @@ if (localTorchLib.exists()) {
 	}
 }
 
-// File name of the released jar. The mod id stays "ttmc".
-base {
-	archivesName = 'craftgvt'
-}
-
 tasks.matching { it.name == 'runServer' }.configureEach {
 	jvmArgs "-Xmx4G"
 }

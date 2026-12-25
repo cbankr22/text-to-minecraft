@@ -10,7 +10,7 @@ pipeline_tag: text-to-3d
 
 # Quartz 1.0
 
-A text-to-voxel model that turns a short prompt into a 64×64×64 build of Minecraft blocks. It runs inside the CraftGVT
+A text-to-voxel model that turns a short prompt into a 64×64×64 build of Minecraft blocks. It runs inside the TTMC
 mod through ONNX Runtime. It needs the Cobble 1.0 download too, because the two share a text encoder and a decoder.
 
 ## Files

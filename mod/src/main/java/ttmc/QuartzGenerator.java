@@ -87,7 +87,7 @@ public final class QuartzGenerator implements AutoCloseable {
                 closeQuietly(decSess);
                 closeQuietly(refSess);
                 flowSess = decSess = refSess = null;
-                System.err.println("[CraftGVT Quartz] CUDA EP unavailable (" + cudaErr.getMessage() + "); falling back to CPU.");
+                System.err.println("[TTMC Quartz] CUDA EP unavailable (" + cudaErr.getMessage() + "); falling back to CPU.");
             }
         }
 
